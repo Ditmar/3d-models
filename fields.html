@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campos Vectoriales - Flujo de Partículas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a3a 50%, #2d1b69 100%);
+            overflow: hidden;
+            color: white;
+        }
+
+        #app {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+        }
+
+        .ui-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .ui-overlay h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #64ffda;
+        }
+
+        .ui-overlay p {
+            font-size: 13px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .controls-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(15px);
+            width: 350px;
+            z-index: 100;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 12px;
+            color: #64ffda;
+            margin-bottom: 5px;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 4px;
+            background: #333;
+            border-radius: 2px;
+            outline: none;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #64ffda;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .control-group .value {
+            float: right;
+            font-size: 12px;
+            color: #ffffff;
+        }
+
+        .field-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .field-btn {
+            padding: 8px 12px;
+            background: rgba(100, 255, 218, 0.2);
+            border: 1px solid #64ffda;
+            color: #64ffda;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .field-btn:hover {
+            background: rgba(100, 255, 218, 0.3);
+        }
+
+        .field-btn.active {
+            background: #64ffda;
+            color: #0c0c0c;
+        }
+
+        .navigation {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .nav-button {
+            padding: 10px 20px;
+            background: rgba(100, 255, 218, 0.2);
+            border: 2px solid #64ffda;
+            color: #64ffda;
+            text-decoration: none;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .nav-button:hover {
+            background: rgba(100, 255, 218, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .nav-button.active {
+            background: #64ffda;
+            color: #0c0c0c;
+        }
+
+        .controls-bottom {
+            position: absolute;
+            bottom: 80px;
+            left: 20px;
+            color: white;
+            font-size: 12px;
+            z-index: 100;
+        }
+
+        .controls-bottom p {
+            margin: 3px 0;
+            opacity: 0.8;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #64ffda;
+            font-size: 20px;
+            z-index: 1000;
+        }
+
+        .stats {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            z-index: 100;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .section-title {
+            color: #64ffda;
+            font-size: 14px;
+            margin: 15px 0 10px 0;
+            border-bottom: 1px solid rgba(100, 255, 218, 0.3);
+            padding-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="loading" id="loading">Inicializando Campo Vectorial...</div>
+        
+        <div class="ui-overlay">
+            <h1>🌪️ Campos Vectoriales</h1>
+            <p>Simulación de flujo de partículas en campos vectoriales 3D</p>
+            <p>Miles de partículas siguiendo líneas de campo en tiempo real</p>
+        </div>
+
+        <div class="controls-panel">
+            <h3 style="color: #64ffda; margin-bottom: 15px;">Control de Campo</h3>
+            
+            <div class="section-title">Tipo de Campo</div>
+            <div class="field-selector">
+                <button class="field-btn active" data-field="magnetic">🧲 Magnético</button>
+                <button class="field-btn" data-field="gravitational">🌍 Gravitacional</button>
+                <button class="field-btn" data-field="vortex">🌀 Vórtice</button>
+                <button class="field-btn" data-field="wave">🌊 Ondulatorio</button>
+            </div>
+
+            <div class="section-title">Parámetros del Campo</div>
+            
+            <div class="control-group">
+                <label>Intensidad <span class="value" id="intensity-value">2.0</span></label>
+                <input type="range" id="intensity" min="0.1" max="5.0" step="0.1" value="2.0">
+            </div>
+            
+            <div class="control-group">
+                <label>Frecuencia <span class="value" id="frequency-value">1.0</span></label>
+                <input type="range" id="frequency" min="0.1" max="3.0" step="0.1" value="1.0">
+            </div>
+            
+            <div class="control-group">
+                <label>Escala <span class="value" id="scale-value">10.0</span></label>
+                <input type="range" id="scale" min="1.0" max="20.0" step="0.5" value="10.0">
+            </div>
+
+            <div class="section-title">Sistema de Partículas</div>
+
+            <div class="control-group">
+                <label>Número de Partículas <span class="value" id="particles-value">5000</span></label>
+                <input type="range" id="particle-count" min="1000" max="10000" step="500" value="5000">
+            </div>
+
+            <div class="control-group">
+                <label>Velocidad <span class="value" id="speed-value">1.0</span></label>
+                <input type="range" id="speed" min="0.1" max="3.0" step="0.1" value="1.0">
+            </div>
+
+            <div class="control-group">
+                <label>Tamaño Partícula <span class="value" id="size-value">2.0</span></label>
+                <input type="range" id="particle-size" min="0.5" max="5.0" step="0.1" value="2.0">
+            </div>
+
+            <div class="control-group">
+                <label>Tiempo de Vida <span class="value" id="lifetime-value">100</span></label>
+                <input type="range" id="lifetime" min="50" max="300" step="10" value="100">
+            </div>
+
+            <div class="section-title">Visualización</div>
+
+            <div class="control-group">
+                <label>Opacidad <span class="value" id="opacity-value">0.8</span></label>
+                <input type="range" id="opacity" min="0.1" max="1.0" step="0.05" value="0.8">
+            </div>
+
+            <button id="reset-button" style="width: 100%; padding: 12px; background: #ff6b6b; border: none; color: white; border-radius: 5px; cursor: pointer; margin-top: 15px;">
+                🔄 Reiniciar Campo
+            </button>
+
+            <button id="toggle-field-lines" style="width: 100%; padding: 10px; background: #667eea; border: none; color: white; border-radius: 5px; cursor: pointer; margin-top: 5px; font-size: 12px;">
+                📏 Mostrar/Ocultar Líneas de Campo
+            </button>
+        </div>
+
+        <div id="canvas-container"></div>
+
+        <div class="navigation">
+            <a href="/" class="nav-button">Inicio</a>
+            <a href="/lorenz.html" class="nav-button">Lorenz</a>
+            <a href="/rossler.html" class="nav-button">Rössler</a>
+            <a href="/chua.html" class="nav-button">Chua</a>
+            <a href="/fields.html" class="nav-button active">Campos</a>
+        </div>
+
+        <div class="controls-bottom">
+            <p>🖱️ Click y arrastra para rotar</p>
+            <p>🔄 Scroll para zoom</p>
+            <p>⌨️ Presiona 'P' para pausar</p>
+            <p>⌨️ Presiona 'R' para reiniciar</p>
+            <p>⌨️ Presiona 'F' para alternar líneas de campo</p>
+        </div>
+
+        <div class="stats" id="stats">
+            <div>Partículas Activas: <span id="active-particles">0</span></div>
+            <div>Campo: <span id="current-field">Magnético</span></div>
+            <div>FPS: <span id="fps">60</span></div>
+            <div>Tiempo: <span id="time">0.00s</span></div>
+        </div>
+    </div>
+
+    <script type="module" src="/src/fields.js"></script>
+</body>
+</html>

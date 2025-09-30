@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de N-Cuerpos | Gravitación Universal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a2e 50%, #16213e 100%);
+            color: #ffffff;
+            overflow: hidden;
+        }
+
+        #app {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #64ffda;
+            font-size: 24px;
+            z-index: 1000;
+            text-align: center;
+        }
+
+        .controls-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #64ffda;
+            border-radius: 10px;
+            padding: 20px;
+            min-width: 300px;
+            max-height: 85vh;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+
+        .controls-panel h2 {
+            color: #64ffda;
+            margin-bottom: 15px;
+            font-size: 18px;
+            border-bottom: 1px solid #64ffda;
+            padding-bottom: 8px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            color: #cccccc;
+            font-size: 12px;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .control-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 4px;
+            background: #333;
+            outline: none;
+            border-radius: 2px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #64ffda;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: #64ffda;
+            cursor: pointer;
+            border-radius: 50%;
+            border: none;
+        }
+
+        .value-display {
+            color: #64ffda;
+            font-family: monospace;
+            font-size: 11px;
+            min-width: 60px;
+            text-align: right;
+        }
+
+        .preset-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .preset-btn, .action-btn {
+            background: rgba(100, 255, 218, 0.1);
+            border: 1px solid #64ffda;
+            color: #64ffda;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .preset-btn:hover, .action-btn:hover {
+            background: rgba(100, 255, 218, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .preset-btn.active {
+            background: rgba(100, 255, 218, 0.3);
+            box-shadow: 0 0 10px rgba(100, 255, 218, 0.5);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .action-btn {
+            flex: 1;
+        }
+
+        .stats-panel {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #64ffda;
+            border-radius: 10px;
+            padding: 15px;
+            min-width: 200px;
+            backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+
+        .stats-panel h3 {
+            color: #64ffda;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        .stat-label {
+            color: #cccccc;
+        }
+
+        .stat-value {
+            color: #64ffda;
+        }
+
+        .info-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #64ffda;
+            border-radius: 10px;
+            padding: 15px;
+            max-width: 250px;
+            backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+
+        .info-panel h3 {
+            color: #64ffda;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .info-panel p {
+            color: #cccccc;
+            font-size: 11px;
+            line-height: 1.4;
+            margin-bottom: 8px;
+        }
+
+        .current-scenario {
+            color: #64ffda;
+            font-weight: bold;
+            font-size: 13px;
+            text-align: center;
+            padding: 8px;
+            background: rgba(100, 255, 218, 0.1);
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+
+        /* Scrollbar personalizado */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #64ffda;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4dd0e1;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .controls-panel {
+                width: calc(100vw - 40px);
+                max-width: 350px;
+            }
+            
+            .info-panel {
+                position: static;
+                margin: 20px;
+                max-width: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="loading" id="loading">
+            <div>🌌 Inicializando Simulador N-Cuerpos...</div>
+            <div style="font-size: 14px; margin-top: 10px; opacity: 0.7;">Cargando física gravitacional</div>
+        </div>
+
+        <div id="canvas-container"></div>
+
+        <div class="controls-panel">
+            <h2>🌌 Control de N-Cuerpos</h2>
+            
+            <div class="current-scenario" id="current-scenario">
+                Sistema Solar Simple
+            </div>
+
+            <div class="control-group">
+                <label>Escenarios Predefinidos</label>
+                <div class="preset-buttons">
+                    <button class="preset-btn active" data-preset="single">1 Cuerpo</button>
+                    <button class="preset-btn" data-preset="binary">2 Cuerpos</button>
+                    <button class="preset-btn" data-preset="three-body">3 Cuerpos</button>
+                    <button class="preset-btn" data-preset="solar">Sistema Solar</button>
+                    <button class="preset-btn" data-preset="figure8">Figura-8</button>
+                    <button class="preset-btn" data-preset="chaotic">Caótico</button>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <div class="control-row">
+                    <label>Número de Cuerpos:</label>
+                    <input type="range" id="body-count" min="1" max="10" value="1" step="1">
+                    <span class="value-display" id="bodies-value">1</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label>Parámetros Físicos</label>
+                <div class="control-row">
+                    <label>Constante G:</label>
+                    <input type="range" id="gravitational-constant" min="0.1" max="5.0" value="1.0" step="0.1">
+                    <span class="value-display" id="g-value">1.0</span>
+                </div>
+                <div class="control-row">
+                    <label>Escala de Tiempo:</label>
+                    <input type="range" id="time-scale" min="0.1" max="20.0" value="5.0" step="0.1">
+                    <span class="value-display" id="time-value">5.0x</span>
+                </div>
+                <div class="preset-buttons" style="margin-top: 8px;">
+                    <button class="preset-btn" data-speed="0.5">🐌 Lento</button>
+                    <button class="preset-btn" data-speed="2.0">⏩ Normal</button>
+                    <button class="preset-btn" data-speed="8.0">🚀 Rápido</button>
+                    <button class="preset-btn" data-speed="15.0">⚡ Turbo</button>
+                </div>
+                <div class="control-row">
+                    <label>Masa Central:</label>
+                    <input type="range" id="central-mass" min="1" max="100" value="50" step="1">
+                    <span class="value-display" id="mass-value">50</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label>Visualización</label>
+                <div class="control-row">
+                    <label>Longitud de Cola:</label>
+                    <input type="range" id="trail-length" min="10" max="500" value="200" step="10">
+                    <span class="value-display" id="trail-value">200</span>
+                </div>
+                <div class="control-row">
+                    <label>Tamaño de Cuerpos:</label>
+                    <input type="range" id="body-size" min="0.5" max="5.0" value="1.5" step="0.1">
+                    <span class="value-display" id="size-value">1.5</span>
+                </div>
+                <div class="control-row">
+                    <label>Opacidad de Colas:</label>
+                    <input type="range" id="trail-opacity" min="0.1" max="1.0" value="0.7" step="0.1">
+                    <span class="value-display" id="opacity-value">0.7</span>
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <button class="action-btn" id="reset-btn">🔄 Reiniciar</button>
+                <button class="action-btn" id="pause-btn">⏸️ Pausar</button>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <h3>📚 Información</h3>
+            <p><strong>1 Cuerpo:</strong> Movimiento uniforme o en reposo (Primera ley de Newton)</p>
+            <p><strong>2 Cuerpos:</strong> Órbitas elípticas estables (Leyes de Kepler)</p>
+            <p><strong>3+ Cuerpos:</strong> Comportamiento caótico impredecible</p>
+            <p><strong>Controles:</strong></p>
+            <p>• <kbd>Espacio</kbd> - Pausar/Reanudar</p>
+            <p>• <kbd>R</kbd> - Reiniciar</p>
+            <p>• <kbd>C</kbd> - Centrar cámara</p>
+            <p>• <kbd>1,2,3,4</kbd> - Velocidades predefinidas</p>
+            <p>• <kbd>↑↓</kbd> - Aumentar/Disminuir velocidad</p>
+        </div>
+
+        <div class="stats-panel">
+            <h3>📊 Estadísticas</h3>
+            <div class="stat-row">
+                <span class="stat-label">FPS:</span>
+                <span class="stat-value" id="fps">60</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Cuerpos:</span>
+                <span class="stat-value" id="active-bodies">1</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Tiempo:</span>
+                <span class="stat-value" id="sim-time">0.0s</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Energía Total:</span>
+                <span class="stat-value" id="total-energy">0.0</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Centro de Masa:</span>
+                <span class="stat-value" id="center-mass">(0,0,0)</span>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/src/nbody.js"></script>
+</body>
+</html>

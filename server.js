@@ -1,6 +1,7 @@
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { existsSync } from 'fs';
 import dotenv from 'dotenv';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -57,7 +58,57 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// Configuración para SPA - servir index.html para todas las rutas
+// Rutas específicas para nuestras páginas HTML
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+});
+
+app.get('/lorenz.html', (req, res) => {
+    const lorenzPath = path.join(__dirname, 'dist', 'lorenz.html');
+    if (existsSync(lorenzPath)) {
+        res.sendFile(lorenzPath);
+    } else {
+        res.status(404).send('Página no encontrada: lorenz.html no existe en el build');
+    }
+});
+
+app.get('/rossler.html', (req, res) => {
+    const rosslerPath = path.join(__dirname, 'dist', 'rossler.html');
+    if (existsSync(rosslerPath)) {
+        res.sendFile(rosslerPath);
+    } else {
+        res.status(404).send('Página no encontrada: rossler.html no existe en el build');
+    }
+});
+
+app.get('/chua.html', (req, res) => {
+    const chuaPath = path.join(__dirname, 'dist', 'chua.html');
+    if (existsSync(chuaPath)) {
+        res.sendFile(chuaPath);
+    } else {
+        res.status(404).send('Página no encontrada: chua.html no existe en el build');
+    }
+});
+
+app.get('/fields.html', (req, res) => {
+    const fieldsPath = path.join(__dirname, 'dist', 'fields.html');
+    if (existsSync(fieldsPath)) {
+        res.sendFile(fieldsPath);
+    } else {
+        res.status(404).send('Página no encontrada: fields.html no existe en el build');
+    }
+});
+
+app.get('/nbody.html', (req, res) => {
+    const nbodyPath = path.join(__dirname, 'dist', 'nbody.html');
+    if (existsSync(nbodyPath)) {
+        res.sendFile(nbodyPath);
+    } else {
+        res.status(404).send('Página no encontrada: nbody.html no existe en el build');
+    }
+});
+
+// Fallback para otras rutas - servir index.html
 app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, 'dist', 'index.html'));
 });

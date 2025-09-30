@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistemas Dinámicos - Atractor de Lorenz</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            overflow: hidden;
+            color: white;
+        }
+
+        #app {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+        }
+
+        .ui-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .ui-overlay h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #64ffda;
+        }
+
+        .ui-overlay p {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .controls-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            width: 300px;
+            z-index: 100;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 12px;
+            color: #64ffda;
+            margin-bottom: 5px;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 4px;
+            background: #333;
+            border-radius: 2px;
+            outline: none;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #64ffda;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .control-group .value {
+            float: right;
+            font-size: 12px;
+            color: #ffffff;
+        }
+
+        .navigation {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .nav-button {
+            padding: 10px 20px;
+            background: rgba(100, 255, 218, 0.2);
+            border: 2px solid #64ffda;
+            color: #64ffda;
+            text-decoration: none;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .nav-button:hover {
+            background: rgba(100, 255, 218, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .nav-button.active {
+            background: #64ffda;
+            color: #0f0f23;
+        }
+
+        .controls-bottom {
+            position: absolute;
+            bottom: 80px;
+            left: 20px;
+            color: white;
+            font-size: 12px;
+            z-index: 100;
+        }
+
+        .controls-bottom p {
+            margin: 3px 0;
+            opacity: 0.8;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #64ffda;
+            font-size: 20px;
+            z-index: 1000;
+        }
+
+        .stats {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="loading" id="loading">Inicializando Atractor de Lorenz...</div>
+        
+        <div class="ui-overlay">
+            <h1>🌀 Atractor de Lorenz</h1>
+            <p>Sistema dinámico caótico en 3D</p>
+            <p>Ecuaciones: dx/dt = σ(y-x), dy/dt = x(ρ-z)-y, dz/dt = xy-βz</p>
+        </div>
+
+        <div class="controls-panel">
+            <h3 style="color: #64ffda; margin-bottom: 15px;">Parámetros del Sistema</h3>
+            
+            <div class="control-group">
+                <label>σ (Sigma) <span class="value" id="sigma-value">10.0</span></label>
+                <input type="range" id="sigma" min="1" max="20" step="0.1" value="10">
+            </div>
+            
+            <div class="control-group">
+                <label>ρ (Rho) <span class="value" id="rho-value">28.0</span></label>
+                <input type="range" id="rho" min="1" max="50" step="0.1" value="28">
+            </div>
+            
+            <div class="control-group">
+                <label>β (Beta) <span class="value" id="beta-value">2.67</span></label>
+                <input type="range" id="beta" min="0.1" max="5" step="0.01" value="2.67">
+            </div>
+
+            <div class="control-group">
+                <label>Velocidad <span class="value" id="speed-value">1.0</span></label>
+                <input type="range" id="speed" min="0.1" max="3" step="0.1" value="1">
+            </div>
+
+            <div class="control-group">
+                <label>Longitud de Trayectoria <span class="value" id="trail-value">2000</span></label>
+                <input type="range" id="trail-length" min="500" max="5000" step="100" value="2000">
+            </div>
+
+            <button id="reset-button" style="width: 100%; padding: 10px; background: #ff6b6b; border: none; color: white; border-radius: 5px; cursor: pointer; margin-top: 10px;">
+                🔄 Reiniciar Sistema
+            </button>
+        </div>
+
+        <div id="canvas-container"></div>
+
+        <div class="navigation">
+            <a href="/" class="nav-button">Inicio</a>
+            <a href="/lorenz.html" class="nav-button active">Lorenz</a>
+            <a href="/rossler.html" class="nav-button">Rössler</a>
+            <a href="/chua.html" class="nav-button">Chua</a>
+        </div>
+
+        <div class="controls-bottom">
+            <p>🖱️ Click y arrastra para rotar</p>
+            <p>🔄 Scroll para zoom</p>
+            <p>⌨️ Presiona 'P' para pausar</p>
+            <p>⌨️ Presiona 'S' para captura</p>
+        </div>
+
+        <div class="stats" id="stats">
+            <div>Puntos: <span id="point-count">0</span></div>
+            <div>FPS: <span id="fps">60</span></div>
+            <div>Tiempo: <span id="time">0.00s</span></div>
+        </div>
+    </div>
+
+    <script type="module" src="/src/lorenz.js"></script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistemas Dinámicos - Atractor de Rössler</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #2d1b69 0%, #11998e 50%, #38ef7d 100%);
+            overflow: hidden;
+            color: white;
+        }
+
+        #app {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+        }
+
+        .ui-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .ui-overlay h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #38ef7d;
+        }
+
+        .ui-overlay p {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .controls-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            width: 300px;
+            z-index: 100;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 12px;
+            color: #38ef7d;
+            margin-bottom: 5px;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 4px;
+            background: #333;
+            border-radius: 2px;
+            outline: none;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #38ef7d;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .control-group .value {
+            float: right;
+            font-size: 12px;
+            color: #ffffff;
+        }
+
+        .navigation {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .nav-button {
+            padding: 10px 20px;
+            background: rgba(56, 239, 125, 0.2);
+            border: 2px solid #38ef7d;
+            color: #38ef7d;
+            text-decoration: none;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .nav-button:hover {
+            background: rgba(56, 239, 125, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .nav-button.active {
+            background: #38ef7d;
+            color: #2d1b69;
+        }
+
+        .controls-bottom {
+            position: absolute;
+            bottom: 80px;
+            left: 20px;
+            color: white;
+            font-size: 12px;
+            z-index: 100;
+        }
+
+        .controls-bottom p {
+            margin: 3px 0;
+            opacity: 0.8;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #38ef7d;
+            font-size: 20px;
+            z-index: 1000;
+        }
+
+        .stats {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="loading" id="loading">Inicializando Atractor de Rössler...</div>
+        
+        <div class="ui-overlay">
+            <h1>🌊 Atractor de Rössler</h1>
+            <p>Sistema dinámico con estructura espiral</p>
+            <p>Ecuaciones: dx/dt = -y-z, dy/dt = x+ay, dz/dt = b+z(x-c)</p>
+        </div>
+
+        <div class="controls-panel">
+            <h3 style="color: #38ef7d; margin-bottom: 15px;">Parámetros del Sistema</h3>
+            
+            <div class="control-group">
+                <label>a (Alpha) <span class="value" id="a-value">0.20</span></label>
+                <input type="range" id="a-param" min="0.1" max="1.0" step="0.01" value="0.2">
+            </div>
+            
+            <div class="control-group">
+                <label>b (Beta) <span class="value" id="b-value">0.20</span></label>
+                <input type="range" id="b-param" min="0.1" max="1.0" step="0.01" value="0.2">
+            </div>
+            
+            <div class="control-group">
+                <label>c (Gamma) <span class="value" id="c-value">5.70</span></label>
+                <input type="range" id="c-param" min="1.0" max="10.0" step="0.1" value="5.7">
+            </div>
+
+            <div class="control-group">
+                <label>Velocidad <span class="value" id="speed-value">1.0</span></label>
+                <input type="range" id="speed" min="0.1" max="3" step="0.1" value="1">
+            </div>
+
+            <div class="control-group">
+                <label>Longitud de Trayectoria <span class="value" id="trail-value">3000</span></label>
+                <input type="range" id="trail-length" min="1000" max="6000" step="100" value="3000">
+            </div>
+
+            <button id="reset-button" style="width: 100%; padding: 10px; background: #ff6b6b; border: none; color: white; border-radius: 5px; cursor: pointer; margin-top: 10px;">
+                🔄 Reiniciar Sistema
+            </button>
+        </div>
+
+        <div id="canvas-container"></div>
+
+        <div class="navigation">
+            <a href="/" class="nav-button">Inicio</a>
+            <a href="/lorenz.html" class="nav-button">Lorenz</a>
+            <a href="/rossler.html" class="nav-button active">Rössler</a>
+            <a href="/chua.html" class="nav-button">Chua</a>
+        </div>
+
+        <div class="controls-bottom">
+            <p>🖱️ Click y arrastra para rotar</p>
+            <p>🔄 Scroll para zoom</p>
+            <p>⌨️ Presiona 'P' para pausar</p>
+            <p>⌨️ Presiona 'S' para captura</p>
+        </div>
+
+        <div class="stats" id="stats">
+            <div>Puntos: <span id="point-count">0</span></div>
+            <div>FPS: <span id="fps">60</span></div>
+            <div>Tiempo: <span id="time">0.00s</span></div>
+        </div>
+    </div>
+
+    <script type="module" src="/src/rossler.js"></script>
+</body>
+</html>

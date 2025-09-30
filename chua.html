@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistemas Dinámicos - Atractor de Chua</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            overflow: hidden;
+            color: white;
+        }
+
+        #app {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+        }
+
+        .ui-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .ui-overlay h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #f093fb;
+        }
+
+        .ui-overlay p {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .controls-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            width: 320px;
+            z-index: 100;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 12px;
+            color: #f093fb;
+            margin-bottom: 5px;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 4px;
+            background: #333;
+            border-radius: 2px;
+            outline: none;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #f093fb;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .control-group .value {
+            float: right;
+            font-size: 12px;
+            color: #ffffff;
+        }
+
+        .navigation {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .nav-button {
+            padding: 10px 20px;
+            background: rgba(240, 147, 251, 0.2);
+            border: 2px solid #f093fb;
+            color: #f093fb;
+            text-decoration: none;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .nav-button:hover {
+            background: rgba(240, 147, 251, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .nav-button.active {
+            background: #f093fb;
+            color: #667eea;
+        }
+
+        .controls-bottom {
+            position: absolute;
+            bottom: 80px;
+            left: 20px;
+            color: white;
+            font-size: 12px;
+            z-index: 100;
+        }
+
+        .controls-bottom p {
+            margin: 3px 0;
+            opacity: 0.8;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #f093fb;
+            font-size: 20px;
+            z-index: 1000;
+        }
+
+        .stats {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            z-index: 100;
+        }
+
+        .circuit-info {
+            position: absolute;
+            top: 50%;
+            left: 20px;
+            transform: translateY(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            width: 250px;
+            z-index: 100;
+            font-size: 12px;
+        }
+
+        .circuit-info h3 {
+            color: #f093fb;
+            margin-bottom: 10px;
+        }
+
+        .circuit-info p {
+            margin: 5px 0;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="loading" id="loading">Inicializando Circuito de Chua...</div>
+        
+        <div class="ui-overlay">
+            <h1>⚡ Atractor de Chua</h1>
+            <p>Circuito caótico no lineal</p>
+            <p>Ecuaciones: dx/dt = α(y-x-f(x)), dy/dt = x-y+z, dz/dt = -βy</p>
+        </div>
+
+        <div class="circuit-info">
+            <h3>📡 Información del Circuito</h3>
+            <p><strong>Función no lineal:</strong></p>
+            <p>f(x) = m₁x + ½(m₀-m₁)(|x+1|-|x-1|)</p>
+            <p><strong>Componentes:</strong></p>
+            <p>• Condensadores (C₁, C₂)</p>
+            <p>• Inductor (L)</p>
+            <p>• Resistencias (R, R₀)</p>
+            <p>• Diodo de Chua (no lineal)</p>
+        </div>
+
+        <div class="controls-panel">
+            <h3 style="color: #f093fb; margin-bottom: 15px;">Parámetros del Circuito</h3>
+            
+            <div class="control-group">
+                <label>α (Alpha) <span class="value" id="alpha-value">15.60</span></label>
+                <input type="range" id="alpha-param" min="10" max="25" step="0.1" value="15.6">
+            </div>
+            
+            <div class="control-group">
+                <label>β (Beta) <span class="value" id="beta-value">28.00</span></label>
+                <input type="range" id="beta-param" min="20" max="35" step="0.1" value="28">
+            </div>
+            
+            <div class="control-group">
+                <label>m₀ (Pendiente 0) <span class="value" id="m0-value">-1.14</span></label>
+                <input type="range" id="m0-param" min="-2" max="0" step="0.01" value="-1.14">
+            </div>
+
+            <div class="control-group">
+                <label>m₁ (Pendiente 1) <span class="value" id="m1-value">-0.71</span></label>
+                <input type="range" id="m1-param" min="-1" max="0" step="0.01" value="-0.71">
+            </div>
+
+            <div class="control-group">
+                <label>Velocidad <span class="value" id="speed-value">1.0</span></label>
+                <input type="range" id="speed" min="0.1" max="3" step="0.1" value="1">
+            </div>
+
+            <div class="control-group">
+                <label>Longitud de Trayectoria <span class="value" id="trail-value">2500</span></label>
+                <input type="range" id="trail-length" min="1000" max="5000" step="100" value="2500">
+            </div>
+
+            <button id="reset-button" style="width: 100%; padding: 10px; background: #ff6b6b; border: none; color: white; border-radius: 5px; cursor: pointer; margin-top: 10px;">
+                🔄 Reiniciar Circuito
+            </button>
+
+            <button id="toggle-info" style="width: 100%; padding: 8px; background: #667eea; border: none; color: white; border-radius: 5px; cursor: pointer; margin-top: 5px; font-size: 12px;">
+                📖 Mostrar/Ocultar Info
+            </button>
+        </div>
+
+        <div id="canvas-container"></div>
+
+        <div class="navigation">
+            <a href="/lorenz.html" class="nav-button">Lorenz</a>
+            <a href="/rossler.html" class="nav-button">Rössler</a>
+            <a href="/chua.html" class="nav-button active">Chua</a>
+        </div>
+
+        <div class="controls-bottom">
+            <p>🖱️ Click y arrastra para rotar</p>
+            <p>🔄 Scroll para zoom</p>
+            <p>⌨️ Presiona 'P' para pausar</p>
+            <p>⌨️ Presiona 'S' para captura</p>
+            <p>⌨️ Presiona 'I' para info del circuito</p>
+        </div>
+
+        <div class="stats" id="stats">
+            <div>Puntos: <span id="point-count">0</span></div>
+            <div>FPS: <span id="fps">60</span></div>
+            <div>Tiempo: <span id="time">0.00s</span></div>
+            <div>Estado: <span id="circuit-state">Normal</span></div>
+        </div>
+    </div>
+
+    <script type="module" src="/src/chua.js"></script>
+</body>
+</html>
